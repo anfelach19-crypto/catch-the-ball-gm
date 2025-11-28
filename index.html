@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة التقاط الكرة - الإصدار المحسن</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --accent: #f72585;
+            --success: #4cc9f0;
+            --danger: #f94144;
+            --warning: #f8961e;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --background: #1a1a2e;
+            --card-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--background), #16213e);
+            color: var(--light);
+            min-height: 100vh;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .game-title {
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, var(--success), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(76, 201, 240, 0.3);
+        }
+
+        .game-area {
+            background: linear-gradient(135deg, #0f3460, #1a1a2e);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(180deg, #0c2461, #1e3799);
+        }
+
+        .controls-panel {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid var(--success);
+        }
+
+        .stat-card.danger {
+            border-left-color: var(--danger);
+        }
+
+        .stat-card.warning {
+            border-left-color: var(--warning);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-top: 5px;
+            color: var(--success);
+        }
+
+        .stat-card.danger .stat-value {
+            color: var(--danger);
+        }
+
+        .stat-card.warning .stat-value {
+            color: var(--warning);
+        }
+
+        .instructions {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .instructions h3 {
+            color: var(--success);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .instructions ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .instructions li {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .instructions li:last-child {
+            border-bottom: none;
+        }
+
+        .ball-types {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .ball-type {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .ball-preview {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+
+        .ball-good {
+            background: var(--success);
+        }
+
+        .ball-bad {
+            background: var(--danger);
+        }
+
+        .ball-power {
+            background: var(--warning);
+        }
+
+        .ball-special {
+            background: var(--accent);
+        }
+
+        button {
+            padding: 12px 15px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, var(--accent), #b5179e);
+        }
+
+        .secondary-btn {
+            background: linear-gradient(135deg, var(--warning), #f3722c);
+        }
+
+        .language-selector {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+        }
+
+        .language-selector select {
+            padding: 8px 15px;
+            border-radius: 5px;
+            border: none;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            font-weight: bold;
+            backdrop-filter: blur(10px);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .overlay-content {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .overlay h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .overlay p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+
+        .overlay-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .combo-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            display: none;
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--warning);
+            color: var(--warning);
+        }
+
+        .power-up-indicator {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            display: none;
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--success);
+            color: var(--success);
+        }
+
+        .level-up {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            font-size: 4rem;
+            font-weight: bold;
+            color: var(--warning);
+            text-shadow: 0 0 20px rgba(248, 150, 30, 0.8);
+            animation: levelUp 2s ease-out;
+        }
+
+        @keyframes levelUp {
+            0% { opacity: 0; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.2); }
+            100% { opacity: 0; transform: scale(1); display: none; }
+        }
+
+        .floating-text {
+            position: absolute;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="language-selector">
+        <select id="languageSelect">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="game-title">🎯 لعبة التقاط الكرة</h1>
+            <p>اللعبة الأكثر تشويقًا وتحديًا! حاول تحقيق أعلى النقاط</p>
+        </div>
+
+        <div class="game-area">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            <div class="combo-indicator" id="comboIndicator">🔥 كومبو: <span id="comboCount">0</span></div>
+            <div class="power-up-indicator" id="powerUpIndicator">⚡ قوة نشطة!</div>
+            <div class="controls-panel">
+                <button id="startBtn" class="primary-btn">🎮 ابدأ اللعب</button>
+                <button id="pauseBtn">⏸ إيقاف مؤقت</button>
+                <button id="resetBtn" class="secondary-btn">🔄 إعادة تشغيل</button>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="stats">
+                <div class="stat-card">
+                    <div>النتيجة</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+                <div class="stat-card danger">
+                    <div>الحياة</div>
+                    <div class="stat-value" id="lives">3</div>
+                </div>
+                <div class="stat-card warning">
+                    <div>المستوى</div>
+                    <div class="stat-value" id="level">1</div>
+                </div>
+                <div class="stat-card">
+                    <div>الوقت</div>
+                    <div class="stat-value" id="time">60</div>
+                </div>
+            </div>
+
+            <div class="instructions">
+                <h3>📋 طريقة اللعب</h3>
+                <ul>
+                    <li>🎯 حرك السلة باستخدام الماوس أو الأسهم</li>
+                    <li>⭐ امسك الكرات الصفراء لاكتساب النقاط</li>
+                    <li>💔 تجنب الكرات الحمراء (تفقد حياة)</li>
+                    <li>⚡ الكرات الخضراء تعطيك قدرات خاصة</li>
+                    <li>💜 الكرات البنفسجية تعطيك نقاط إضافية</li>
+                    <li>🔥 حافظ على استمرارية الاصطياد لزيادة الكومبو</li>
+                </ul>
+            </div>
+
+            <div class="instructions">
+                <h3>🎯 أنواع الكرات</h3>
+                <div class="ball-types">
+                    <div class="ball-type">
+                        <div class="ball-preview ball-good"></div>
+                        <span>كرات جيدة (+10)</span>
+                    </div>
+                    <div class="ball-type">
+                        <div class="ball-preview ball-bad"></div>
+                        <span>كرات سيئة (-1 حياة)</span>
+                    </div>
+                    <div class="ball-type">
+                        <div class="ball-preview ball-power"></div>
+                        <span>كرات قوة (+25)</span>
+                    </div>
+                    <div class="ball-type">
+                        <div class="ball-preview ball-special"></div>
+                        <span>كرات خاصة (+50)</span>
+                    </div>
+                </div>
+            </div>
+
+            <button id="howToPlayBtn">❓ كيف تلعب</button>
+            <button id="settingsBtn">⚙️ الإعدادات</button>
+        </div>
+    </div>
+
+    <div id="gameOver" class="overlay">
+        <div class="overlay-content">
+            <h2>🎯 انتهت اللعبة!</h2>
+            <p>نقاطك النهائية: <span id="finalScore" style="font-size: 2.5rem; color: #ffd700;">0</span></p>
+            <p>أعلى كومبو: <span id="finalCombo" style="font-size: 1.5rem; color: #ff6b6b;">0</span></p>
+            <div class="overlay-buttons">
+                <button onclick="restartGame()" class="primary-btn">🔄 لعب مرة أخرى</button>
+                <button onclick="closeOverlay('gameOver')" class="secondary-btn">🏠 العودة</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="howToPlay" class="overlay">
+        <div class="overlay-content">
+            <h2>📚 كيف تلعب</h2>
+            <div style="text-align: right; margin: 20px 0;">
+                <p>🎯 حرك السلة باستخدام الماوس أو الأسهم لالتقاط الكرات</p>
+                <p>⭐ امسك الكرات الصفراء لاكتساب النقاط</p>
+                <p>💔 تجنب الكرات الحمراء لأنها تفقدك حياة</p>
+                <p>⚡ الكرات الخضراء تعطيك قدرات خاصة مؤقتة</p>
+                <p>💜 الكرات البنفسجية تعطيك نقاط إضافية كبيرة</p>
+                <p>🔥 حافظ على استمرارية الاصطياد لزيادة الكومبو والنتيجة</p>
+                <p>🏆 تقدم في المستويات كلما زادت نقاطك</p>
+            </div>
+            <button onclick="closeOverlay('howToPlay')" class="primary-btn">👍 فهمت</button>
+        </div>
+    </div>
+
+    <div id="settings" class="overlay">
+        <div class="overlay-content">
+            <h2>⚙️ الإعدادات</h2>
+            <div style="text-align: right; margin: 20px 0;">
+                <div style="margin-bottom: 15px;">
+                    <label for="difficulty">الصعوبة:</label>
+                    <select id="difficulty" style="padding: 8px; border-radius: 5px; background: rgba(0,0,0,0.3); color: white; border: none; margin-right: 10px;">
+                        <option value="easy">سهل</option>
+                        <option value="normal" selected>عادي</option>
+                        <option value="hard">صعب</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label for="soundToggle">الصوت:</label>
+                    <button id="soundToggle" style="padding: 8px 15px;">🔊 تشغيل</button>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label for="playerColor">لون السلة:</label>
+                    <input type="color" id="playerColor" value="#4ecdc4" style="margin-right: 10px;">
+                </div>
+            </div>
+            <button onclick="closeOverlay('settings')" class="primary-btn">💾 حفظ</button>
+        </div>
+    </div>
+
+    <div class="level-up" id="levelUpAnimation">⭐ مستوى جديد!</div>
+
+    <script>
+        // العناصر الأساسية
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const livesElement = document.getElementById('lives');
+        const levelElement = document.getElementById('level');
+        const timeElement = document.getElementById('time');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+        const finalComboElement = document.getElementById('finalCombo');
+        const comboIndicator = document.getElementById('comboIndicator');
+        const comboCountElement = document.getElementById('comboCount');
+        const powerUpIndicator = document.getElementById('powerUpIndicator');
+        const levelUpAnimation = document.getElementById('levelUpAnimation');
+
+        // حالة اللعبة
+        let gameState = {
+            score: 0,
+            lives: 3,
+            level: 1,
+            time: 60,
+            isRunning: false,
+            isPaused: false,
+            balls: [],
+            lastSpawnTime: 0,
+            spawnInterval: 1000,
+            combo: 0,
+            maxCombo: 0,
+            activePowerUps: {},
+            floatingTexts: [],
+            lastTimeUpdate: 0
+        };
+
+        // إعدادات اللاعب
+        const player = {
+            width: 120,
+            height: 20,
+            x: canvas.width / 2 - 60,
+            y: canvas.height - 40,
+            speed: 8,
+            color: '#4ecdc4'
+        };
+
+        // أنواع الكرات
+        const BALL_TYPES = {
+            GOOD: { color: '#4cc9f0', points: 10, radius: 15, probability: 0.6 },
+            BAD: { color: '#f94144', points: -1, radius: 12, probability: 0.2 },
+            POWER: { color: '#f8961e', points: 25, radius: 18, probability: 0.15 },
+            SPECIAL: { color: '#f72585', points: 50, radius: 14, probability: 0.05 }
+        };
+
+        // تهيئة اللعبة
+        function initGame() {
+            gameState = {
+                score: 0,
+                lives: 3,
+                level: 1,
+                time: 60,
+                isRunning: true,
+                isPaused: false,
+                balls: [],
+                lastSpawnTime: 0,
+                spawnInterval: 1000,
+                combo: 0,
+                maxCombo: 0,
+                activePowerUps: {},
+                floatingTexts: [],
+                lastTimeUpdate: performance.now()
+            };
+            
+            player.x = canvas.width / 2 - player.width / 2;
+            player.color = document.getElementById('playerColor').value;
+            updateUI();
+            gameOverScreen.style.display = 'none';
+            comboIndicator.style.display = 'none';
+            powerUpIndicator.style.display = 'none';
+            
+            if (typeof gameLoop !== 'undefined') {
+                cancelAnimationFrame(gameLoop);
+            }
+            gameLoop();
+        }
+
+        // تحديث الواجهة
+        function updateUI() {
+            scoreElement.textContent = gameState.score;
+            livesElement.textContent = gameState.lives;
+            levelElement.textContent = gameState.level;
+            timeElement.textContent = gameState.time;
+            
+            // تحديث عداد الكومبو
+            if (gameState.combo > 0) {
+                comboIndicator.style.display = 'block';
+                comboCountElement.textContent = gameState.combo;
+                
+                // تغيير لون الكومبو بناءً على المستوى
+                if (gameState.combo >= 10) {
+                    comboIndicator.style.borderColor = '#f8961e';
+                    comboIndicator.style.color = '#f8961e';
+                }
+                if (gameState.combo >= 20) {
+                    comboIndicator.style.borderColor = '#f72585';
+                    comboIndicator.style.color = '#f72585';
+                }
+                if (gameState.combo >= 30) {
+                    comboIndicator.style.borderColor = '#4cc9f0';
+                    comboIndicator.style.color = '#4cc9f0';
+                }
+            } else {
+                comboIndicator.style.display = 'none';
+            }
+        }
+
+        // إنشاء كرة جديدة
+        function createBall() {
+            const types = Object.values(BALL_TYPES);
+            const totalProbability = types.reduce((sum, type) => sum + type.probability, 0);
+            
+            let random = Math.random() * totalProbability;
+            let typeIndex = 0;
+            let probabilitySum = 0;
+            
+            for (let i = 0; i < types.length; i++) {
+                probabilitySum += types[i].probability;
+                if (random <= probabilitySum) {
+                    typeIndex = i;
+                    break;
+                }
+            }
+            
+            const type = types[typeIndex];
+            const difficulty = document.getElementById('difficulty').value;
+            let speedMultiplier = 1;
+            
+            if (difficulty === 'easy') speedMultiplier = 0.8;
+            if (difficulty === 'hard') speedMultiplier = 1.3;
+            
+            const ball = {
+                x: Math.random() * (canvas.width - type.radius * 2) + type.radius,
+                y: -type.radius,
+                radius: type.radius,
+                speed: (2 + Math.random() * 2 + gameState.level * 0.3) * speedMultiplier,
+                color: type.color,
+                points: type.points,
+                type: Object.keys(BALL_TYPES)[typeIndex],
+                glow: false,
+                glowTimer: 0
+            };
+            
+            gameState.balls.push(ball);
+        }
+
+        // تحديث حركة الكرات
+        function updateBalls(timestamp) {
+            for (let i = gameState.balls.length - 1; i >= 0; i--) {
+                const ball = gameState.balls[i];
+                ball.y += ball.speed;
+                
+                // تأثير التوهج للكرات الخاصة
+                if (ball.type === 'POWER' || ball.type === 'SPECIAL') {
+                    ball.glowTimer += 16; // تقريبًا 60 إطار في الثانية
+                    if (ball.glowTimer > 200) {
+                        ball.glow = !ball.glow;
+                        ball.glowTimer = 0;
+                    }
+                }
+                
+                // الكرة خرجت من الشاشة
+                if (ball.y - ball.radius > canvas.height) {
+                    if (ball.type === 'GOOD') {
+                        gameState.lives--;
+                        gameState.combo = 0;
+                        updateUI();
+                    }
+                    gameState.balls.splice(i, 1);
+                    continue;
+                }
+                
+                // الاصطدام مع اللاعب
+                if (checkCollision(ball)) {
+                    let pointsEarned = ball.points;
+                    
+                    // تطبيق تأثير الكومبو على النقاط
+                    if (ball.type === 'GOOD' || ball.type === 'POWER' || ball.type === 'SPECIAL') {
+                        pointsEarned = Math.floor(ball.points * (1 + gameState.combo * 0.1));
+                        gameState.combo++;
+                    } else if (ball.type === 'BAD') {
+                        gameState.combo = 0;
+                    }
+                    
+                    gameState.score += pointsEarned;
+                    
+                    if (ball.points < 0) {
+                        gameState.lives--;
+                    }
+                    
+                    // إضافة نص عائم
+                    addFloatingText(ball.x, ball.y, `+${pointsEarned}`, ball.color);
+                    
+                    // تفعيل القوى الخاصة
+                    if (ball.type === 'POWER') {
+                        activatePowerUp('magnet', 5000);
+                    }
+                    
+                    gameState.balls.splice(i, 1);
+                    updateUI();
+                    
+                    // تحديث أقصى كومبو
+                    if (gameState.combo > gameState.maxCombo) {
+                        gameState.maxCombo = gameState.combo;
+                    }
+                    
+                    // تحقق إذا انتهت اللعبة
+                    if (gameState.lives <= 0) {
+                        endGame();
+                        return;
+                    }
+                    
+                    // تقدم المستوى
+                    if (gameState.score >= gameState.level * 100) {
+                        gameState.level++;
+                        gameState.spawnInterval = Math.max(300, gameState.spawnInterval - 100);
+                        showLevelUp();
+                    }
+                }
+            }
+        }
+
+        // تفعيل قوة خاصة
+        function activatePowerUp(type, duration) {
+            gameState.activePowerUps[type] = { start: performance.now(), duration };
+            
+            if (type === 'magnet') {
+                powerUpIndicator.textContent = '🧲 قوة جذب نشطة!';
+                powerUpIndicator.style.display = 'block';
+                
+                setTimeout(() => {
+                    powerUpIndicator.style.display = 'none';
+                    delete gameState.activePowerUps[type];
+                }, duration);
+            }
+        }
+
+        // تطبيق تأثير الجذب
+        function applyMagnetEffect() {
+            if (!gameState.activePowerUps.magnet) return;
+            
+            for (let ball of gameState.balls) {
+                if (ball.type === 'GOOD' || ball.type === 'POWER' || ball.type === 'SPECIAL') {
+                    const dx = (player.x + player.width/2) - ball.x;
+                    const dy = (player.y) - ball.y;
+                    const distance = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (distance < 200) {
+                        ball.x += dx * 0.03;
+                        ball.y += dy * 0.03;
+                    }
+                }
+            }
+        }
+
+        // إضافة نص عائم
+        function addFloatingText(x, y, text, color) {
+            gameState.floatingTexts.push({
+                x: x,
+                y: y,
+                text: text,
+                color: color,
+                life: 1000,
+                alpha: 1
+            });
+        }
+
+        // تحديث النصوص العائمة
+        function updateFloatingTexts(dt) {
+            for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+                const text = gameState.floatingTexts[i];
+                text.life -= dt;
+                text.y -= 0.05 * dt;
+                text.alpha = text.life / 1000;
+                
+                if (text.life <= 0) {
+                    gameState.floatingTexts.splice(i, 1);
+                }
+            }
+        }
+
+        // عرض رسالة تقدم المستوى
+        function showLevelUp() {
+            levelUpAnimation.style.display = 'flex';
+            setTimeout(() => {
+                levelUpAnimation.style.display = 'none';
+            }, 2000);
+        }
+
+        // التحقق من الاصطدام
+        function checkCollision(ball) {
+            const playerCenterX = player.x + player.width / 2;
+            const playerCenterY = player.y + player.height / 2;
+            
+            // حساب أقرب نقطة على المستطيل للكرة
+            const closestX = Math.max(player.x, Math.min(ball.x, player.x + player.width));
+            const closestY = Math.max(player.y, Math.min(ball.y, player.y + player.height));
+            
+            // حساب المسافة
+            const distanceX = ball.x - closestX;
+            const distanceY = ball.y - closestY;
+            
+            return (distanceX * distanceX + distanceY * distanceY) < (ball.radius * ball.radius);
+        }
+
+        // الرسم
+        function draw() {
+            // مسح الخلفية
+            ctx.fillStyle = '#0c2461';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // رسم خلفية النجوم
+            drawBackground();
+            
+            // رسم الكرات
+            gameState.balls.forEach(ball => {
+                // تأثير التوهج للكرات الخاصة
+                if (ball.glow && (ball.type === 'POWER' || ball.type === 'SPECIAL')) {
+                    ctx.beginPath();
+                    ctx.arc(ball.x, ball.y, ball.radius + 3, 0, Math.PI * 2);
+                    ctx.fillStyle = ball.type === 'POWER' ? 'rgba(248, 150, 30, 0.3)' : 'rgba(247, 37, 133, 0.3)';
+                    ctx.fill();
+                }
+                
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+                ctx.fillStyle = ball.color;
+                ctx.fill();
+                ctx.closePath();
+                
+                // تأثير لمعان داخلي
+                ctx.beginPath();
+                ctx.arc(ball.x - ball.radius * 0.3, ball.y - ball.radius * 0.3, ball.radius * 0.4, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.fill();
+                ctx.closePath();
+            });
+            
+            // رسم النصوص العائمة
+            gameState.floatingTexts.forEach(text => {
+                ctx.save();
+                ctx.globalAlpha = text.alpha;
+                ctx.fillStyle = text.color;
+                ctx.font = 'bold 18px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(text.text, text.x, text.y);
+                ctx.restore();
+            });
+            
+            // رسم اللاعب
+            const gradient = ctx.createLinearGradient(player.x, player.y, player.x, player.y + player.height);
+            gradient.addColorStop(0, player.color);
+            gradient.addColorStop(1, '#44a08d');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // رسم حدود للاعب
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(player.x, player.y, player.width, player.height);
+            
+            // تأثير لمعان للسلة
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.fillRect(player.x + 5, player.y + 3, player.width - 10, 4);
+        }
+
+        // رسم خلفية النجوم
+        function drawBackground() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            for (let i = 0; i < 50; i++) {
+                const x = (i * 73) % canvas.width;
+                const y = (i * 47) % canvas.height;
+                const size = Math.random() * 2;
+                ctx.fillRect(x, y, size, size);
+            }
+        }
+
+        // تحديث الوقت
+        function updateTime(timestamp) {
+            if (timestamp - gameState.lastTimeUpdate > 1000) {
+                gameState.time--;
+                gameState.lastTimeUpdate = timestamp;
+                timeElement.textContent = gameState.time;
+                
+                if (gameState.time <= 0) {
+                    endGame();
+                }
+            }
+        }
+
+        // الحلقة الرئيسية للعبة
+        function gameLoop(timestamp) {
+            if (!gameState.isRunning || gameState.isPaused) {
+                return;
+            }
+            
+            if (!gameState.lastTimeUpdate) {
+                gameState.lastTimeUpdate = timestamp;
+            }
+            
+            if (timestamp - gameState.lastSpawnTime > gameState.spawnInterval) {
+                createBall();
+                gameState.lastSpawnTime = timestamp;
+            }
+            
+            updateTime(timestamp);
+            updateBalls(timestamp);
+            applyMagnetEffect();
+            updateFloatingTexts(16); // تقريبًا 60 إطار في الثانية
+            draw();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // إنهاء اللعبة
+        function endGame() {
+            gameState.isRunning = false;
+            finalScoreElement.textContent = gameState.score;
+            finalComboElement.textContent = gameState.maxCombo;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        // إعادة التشغيل
+        function restartGame() {
+            initGame();
+        }
+
+        // إغلاق النافذة المنبثقة
+        function closeOverlay(overlayId) {
+            document.getElementById(overlayId).style.display = 'none';
+        }
+
+        // التحكم في الحركة
+        function setupControls() {
+            // حركة الماوس
+            canvas.addEventListener('mousemove', (e) => {
+                if (!gameState.isRunning || gameState.isPaused) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                player.x = Math.max(0, Math.min(canvas.width - player.width, mouseX - player.width / 2));
+            });
+            
+            // حركة اللمس
+            canvas.addEventListener('touchmove', (e) => {
+                if (!gameState.isRunning || gameState.isPaused) return;
+                
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                const touchX = e.touches[0].clientX - rect.left;
+                player.x = Math.max(0, Math.min(canvas.width - player.width, touchX - player.width / 2));
+            }, { passive: false });
+            
+            // حركة الأسهم
+            document.addEventListener('keydown', (e) => {
+                if (!gameState.isRunning || gameState.isPaused) return;
+                
+                if (e.key === 'ArrowLeft') {
+                    player.x = Math.max(0, player.x - player.speed);
+                } else if (e.key === 'ArrowRight') {
+                    player.x = Math.min(canvas.width - player.width, player.x + player.speed);
+                }
+            });
+        }
+
+        // تهيئة الأزرار
+        function setupButtons() {
+            document.getElementById('startBtn').addEventListener('click', () => {
+                if (!gameState.isRunning) {
+                    initGame();
+                }
+            });
+            
+            document.getElementById('pauseBtn').addEventListener('click', () => {
+                if (gameState.isRunning) {
+                    gameState.isPaused = !gameState.isPaused;
+                    document.getElementById('pauseBtn').textContent = gameState.isPaused ? '▶ استئناف' : '⏸ إيقاف مؤقت';
+                    
+                    if (!gameState.isPaused) {
+                        requestAnimationFrame(gameLoop);
+                    }
+                }
+            });
+            
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                initGame();
+            });
+            
+            document.getElementById('howToPlayBtn').addEventListener('click', () => {
+                document.getElementById('howToPlay').style.display = 'flex';
+            });
+            
+            document.getElementById('settingsBtn').addEventListener('click', () => {
+                document.getElementById('settings').style.display = 'flex';
+            });
+            
+            document.getElementById('soundToggle').addEventListener('click', () => {
+                const soundBtn = document.getElementById('soundToggle');
+                if (soundBtn.textContent.includes('تشغيل')) {
+                    soundBtn.textContent = '🔇 إيقاف';
+                } else {
+                    soundBtn.textContent = '🔊 تشغيل';
+                }
+            });
+            
+            document.getElementById('playerColor').addEventListener('input', (e) => {
+                player.color = e.target.value;
+            });
+        }
+
+        // اختيار اللغة
+        function setupLanguage() {
+            document.getElementById('languageSelect').addEventListener('change', (e) => {
+                const lang = e.target.value;
+                if (lang === 'en') {
+                    document.body.style.direction = 'ltr';
+                    document.querySelector('.game-title').textContent = '🎯 Catch The Ball';
+                    document.querySelector('.header p').textContent = 'The most exciting and challenging game! Try to achieve the highest score';
+                    document.getElementById('startBtn').textContent = '🎮 Start Game';
+                    document.getElementById('pauseBtn').textContent = '⏸ Pause';
+                    document.getElementById('resetBtn').textContent = '🔄 Restart';
+                    document.querySelector('.instructions h3').textContent = '📋 How to Play';
+                    document.querySelectorAll('.instructions li')[0].textContent = '🎯 Move basket with mouse or arrows';
+                    document.querySelectorAll('.instructions li')[1].textContent = '⭐ Catch yellow balls for points';
+                    document.querySelectorAll('.instructions li')[2].textContent = '💔 Avoid red balls (lose life)';
+                    document.querySelectorAll('.instructions li')[3].textContent = '⚡ Green balls give special powers';
+                    document.querySelectorAll('.instructions li')[4].textContent = '💜 Purple balls give extra points';
+                    document.querySelectorAll('.instructions li')[5].textContent = '🔥 Maintain catching streak to increase combo';
+                    document.querySelector('.instructions h3').textContent = '🎯 Ball Types';
+                    document.querySelectorAll('.ball-type span')[0].textContent = 'Good balls (+10)';
+                    document.querySelectorAll('.ball-type span')[1].textContent = 'Bad balls (-1 life)';
+                    document.querySelectorAll('.ball-type span')[2].textContent = 'Power balls (+25)';
+                    document.querySelectorAll('.ball-type span')[3].textContent = 'Special balls (+50)';
+                    document.getElementById('howToPlayBtn').textContent = '❓ How to Play';
+                    document.getElementById('settingsBtn').textContent = '⚙️ Settings';
+                    
+                    document.querySelectorAll('.stat-card')[0].querySelector('div:first-child').textContent = 'Score';
+                    document.querySelectorAll('.stat-card')[1].querySelector('div:first-child').textContent = 'Lives';
+                    document.querySelectorAll('.stat-card')[2].querySelector('div:first-child').textContent = 'Level';
+                    document.querySelectorAll('.stat-card')[3].querySelector('div:first-child').textContent = 'Time';
+                } else {
+                    document.body.style.direction = 'rtl';
+                    document.querySelector('.game-title').textContent = '🎯 لعبة التقاط الكرة';
+                    document.querySelector('.header p').textContent = 'اللعبة الأكثر تشويقًا وتحديًا! حاول تحقيق أعلى النقاط';
+                    document.getElementById('startBtn').textContent = '🎮 ابدأ اللعب';
+                    document.getElementById('pauseBtn').textContent = '⏸ إيقاف مؤقت';
+                    document.getElementById('resetBtn').textContent = '🔄 إعادة تشغيل';
+                    document.querySelector('.instructions h3').textContent = '📋 طريقة اللعب';
+                    document.querySelectorAll('.instructions li')[0].textContent = '🎯 حرك السلة باستخدام الماوس أو الأسهم';
+                    document.querySelectorAll('.instructions li')[1].textContent = '⭐ امسك الكرات الصفراء لاكتساب النقاط';
+                    document.querySelectorAll('.instructions li')[2].textContent = '💔 تجنب الكرات الحمراء (تفقد حياة)';
+                    document.querySelectorAll('.instructions li')[3].textContent = '⚡ الكرات الخضراء تعطيك قدرات خاصة';
+                    document.querySelectorAll('.instructions li')[4].textContent = '💜 الكرات البنفسجية تعطيك نقاط إضافية';
+                    document.querySelectorAll('.instructions li')[5].textContent = '🔥 حافظ على استمرارية الاصطياد لزيادة الكومبو';
+                    document.querySelector('.instructions h3').textContent = '🎯 أنواع الكرات';
+                    document.querySelectorAll('.ball-type span')[0].textContent = 'كرات جيدة (+10)';
+                    document.querySelectorAll('.ball-type span')[1].textContent = 'كرات سيئة (-1 حياة)';
+                    document.querySelectorAll('.ball-type span')[2].textContent = 'كرات قوة (+25)';
+                    document.querySelectorAll('.ball-type span')[3].textContent = 'كرات خاصة (+50)';
+                    document.getElementById('howToPlayBtn').textContent = '❓ كيف تلعب';
+                    document.getElementById('settingsBtn').textContent = '⚙️ الإعدادات';
+                    
+                    document.querySelectorAll('.stat-card')[0].querySelector('div:first-child').textContent = 'النتيجة';
+                    document.querySelectorAll('.stat-card')[1].querySelector('div:first-child').textContent = 'الحياة';
+                    document.querySelectorAll('.stat-card')[2].querySelector('div:first-child').textContent = 'المستوى';
+                    document.querySelectorAll('.stat-card')[3].querySelector('div:first-child').textContent = 'الوقت';
+                }
+            });
+        }
+
+        // تهيئة اللعبة عند تحميل الصفحة
+        window.addEventListener('load', () => {
+            setupControls();
+            setupButtons();
+            setupLanguage();
+            draw(); // رسم الشاشة الأولية
+        });
+    </script>
+</body>
+</html>
